@@ -1,0 +1,210 @@
+[
+    {
+        "id": "klim26tab",
+        "type": "tab",
+        "label": "Klimaat API en MQTT"
+    },
+    {
+        "id": "klim26in",
+        "type": "mqtt in",
+        "z": "klim26tab",
+        "name": "Ontvang ESP-meting",
+        "topic": "6icw/ferre/klimaat/meting",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "klim26broker",
+        "nl": false,
+        "rap": false,
+        "inputs": 0,
+        "x": 160,
+        "y": 120,
+        "wires": [
+            [
+                "klim26parse",
+                "klim26debug"
+            ]
+        ]
+    },
+    {
+        "id": "klim26demo",
+        "type": "inject",
+        "z": "klim26tab",
+        "name": "Test widgets zonder ESP",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "once": false,
+        "payload": "{\"temperatuur_c\":22.4,\"luchtdruk_hpa\":1013.25}",
+        "payloadType": "str",
+        "x": 160,
+        "y": 60,
+        "wires": [
+            [
+                "klim26parse"
+            ]
+        ]
+    },
+    {
+        "id": "klim26parse",
+        "type": "function",
+        "z": "klim26tab",
+        "name": "Splits voor tekst en wijzer",
+        "func": "// De MQTT-invoer en de Inject-test leveren JSON-tekst.\n// Pas deze sleutels aan als UIT_TEMP of UIT_DRUK in de ESP verandert.\ntry {\n    const record = JSON.parse(msg.payload);\n    const temperatuur = record.temperatuur_c;\n    const druk = record.luchtdruk_hpa;\n    if (!Number.isFinite(temperatuur) || !Number.isFinite(druk)) {\n        throw Error('Verwacht twee numerieke meetvelden');\n    }\n    // Uitgang 1 levert graden aan ui_text, uitgang 2 hPa aan ui_gauge.\n    return [{payload: temperatuur}, {payload: druk}];\n} catch (fout) {\n    node.warn(fout.message);\n    return null;\n}",
+        "outputs": 2,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 100,
+        "wires": [
+            [
+                "klim26value"
+            ],
+            [
+                "klim26gauge"
+            ]
+        ]
+    },
+    {
+        "id": "klim26debug",
+        "type": "debug",
+        "z": "klim26tab",
+        "name": "Ruwe MQTT-payload",
+        "active": true,
+        "tosidebar": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 410,
+        "y": 190,
+        "wires": []
+    },
+    {
+        "id": "klim26value",
+        "type": "ui_text",
+        "z": "klim26tab",
+        "group": "klim26group",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "label": "Temperatuur",
+        "format": "{{msg.payload}} °C",
+        "layout": "row-spread",
+        "x": 650,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "klimget",
+        "type": "http in",
+        "z": "klim26tab",
+        "name": "GET klimaat",
+        "url": "/6icw/klimaat",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 420,
+        "wires": [
+            [
+                "klimgetfn"
+            ]
+        ]
+    },
+    {
+        "id": "klimgetfn",
+        "type": "function",
+        "z": "klim26tab",
+        "name": "Oefen-API: brongegevens",
+        "func": "// VOORBEELDDATA: kies hier de getallen en sleutels die de ESP ontvangt.\n// pressure is hier in pascal. Bij een hernoeming ook de API-sleutel in de ESP wijzigen.\nmsg.payload = {temperature: 22.4, pressure: 101325};\nmsg.statusCode = 200;\nreturn msg;",
+        "outputs": 1,
+        "x": 400,
+        "y": 420,
+        "wires": [
+            [
+                "klimgetreply"
+            ]
+        ]
+    },
+    {
+        "id": "klimgetreply",
+        "type": "http response",
+        "z": "klim26tab",
+        "name": "JSON-antwoord",
+        "statusCode": "",
+        "headers": {
+            "content-type": "application/json"
+        },
+        "x": 660,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "klim26gauge",
+        "type": "ui_gauge",
+        "z": "klim26tab",
+        "name": "Luchtdruk",
+        "group": "klim26group",
+        "order": 2,
+        "width": 6,
+        "height": 3,
+        "gtype": "gage",
+        "title": "Luchtdruk",
+        "label": "hPa",
+        "format": "{{value}}",
+        "min": 950,
+        "max": 1050,
+        "colors": [
+            "#19766a",
+            "#d9ad47",
+            "#c36a44"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "x": 640,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "klim26broker",
+        "type": "mqtt-broker",
+        "name": "Mijn broker",
+        "broker": "127.0.0.1",
+        "port": "1884",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true
+    },
+    {
+        "id": "klim26group",
+        "type": "ui_group",
+        "name": "Meetstation",
+        "tab": "klim26ui",
+        "order": 1,
+        "disp": true,
+        "width": "6"
+    },
+    {
+        "id": "klim26ui",
+        "type": "ui_tab",
+        "name": "Klimaat",
+        "icon": "dashboard",
+        "order": 1
+    },
+    {
+        "id": "1b093e800fe1bc15",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
